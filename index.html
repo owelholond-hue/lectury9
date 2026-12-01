@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Лекция 09 · Архитектура и состояние</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/script.js" defer></script>
+</head>
+<body id="top">
+
+<!-- HEADER SECTION -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">09</div>
+    <div class="logo-text">
+      <strong>ARCHITECTURE</strong>
+      <span>Состояние и поток данных</span>
+    </div>
+  </div>
+  <nav>
+    <a href="#state">Состояние</a>
+    <a href="#activity">Активность</a>
+    <a href="#modules">Модули</a>
+    <a href="#quiz">Тест</a>
+    <a href="#summary" class="btn-nav">Итоги</a>
+  </nav>
+</header>
+<!-- END HEADER SECTION -->
+
+<!-- MAIN SECTION -->
+<main>
+
+      <!-- HERO с диаграммой справа -->
+  <section class="hero">
+    <div class="hero-content">
+      <p class="hero-badge">Лекция 09 · Архитектура приложения</p>
+      <h1>Одно <span class="gradient-text">состояние</span> — весь интерфейс</h1>
+      <p>
+        Когда компонентов становится двадцать, а данные приходят с сервера,
+        возникает главный вопрос: где живёт правда о приложении?
+        Интерфейс — это функция от состояния, а не набор независимых виджетов.
+      </p>
+      <div class="hero-buttons">
+        <a class="btn-primary" href="#state">Начать лекцию <span>→</span></a>
+        <a class="btn-secondary" href="#quiz">Проверить знания</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><strong>1</strong><span>источник правды</span></div>
+        <div class="stat"><strong>5</strong><span>шагов потока</span></div>
+        <div class="stat"><strong>20</strong><span>вопросов в тесте</span></div>
+      </div>
+    </div>
+
+    <div class="hero-diagram">
+      <div class="flow-circle" id="flow-diagram" aria-label="Диаграмма однонаправленного потока данных">
+        <svg class="flow-arrows" viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8"></path>
+            </marker>
+            <marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#f472b6"></path>
+            </marker>
+            <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#a3e635"></path>
+            </marker>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#60a5fa"></path>
+            </marker>
+          </defs>
+          <path class="flow-line" d="M 270 78 A 140 140 0 0 1 321 130" stroke="#38bdf8" marker-end="url(#arr-cyan)"></path>
+          <path class="flow-line" d="M 321 270 A 140 140 0 0 1 270 321" stroke="#f472b6" marker-end="url(#arr-pink)"></path>
+          <path class="flow-line" d="M 130 321 A 140 140 0 0 1 79 270" stroke="#a3e635" marker-end="url(#arr-green)"></path>
+          <path class="flow-line" d="M 79 130 A 140 140 0 0 1 130 78" stroke="#60a5fa" marker-end="url(#arr-blue)"></path>
+        </svg>
+
+        <div class="flow-node fn-top"><span class="flow-tag">STATE</span><p>единый объект данных</p></div>
+        <div class="flow-node fn-right"><span class="flow-tag">VIEW</span><p>DOM из состояния</p></div>
+        <div class="flow-node fn-bottom"><span class="flow-tag">ACTION</span><p>клик · ввод · API</p></div>
+        <div class="flow-node fn-left"><span class="flow-tag">REDUCER</span><p>чистая функция</p></div>
+        <div class="flow-center"><span>ЦИКЛ</span><p>замкнут</p></div>
+      </div>
+
+      <p class="flow-rule"><strong>Правило:</strong> данные текут в одну сторону.
+        Нельзя менять DOM «в обход» состояния.</p>
+    </div>
+  </section>
+
+  <!-- 01 · СОСТОЯНИЕ -->
+  <section class="content-section" id="state">
+    <h2 class="section-title">01 · Состояние — это память приложения</h2>
+    <p class="section-lead">
+      Состояние (state) — объект с данными, от которых зависит интерфейс.
+      Меняем состояние → перерисовываем интерфейс. Понажимайте кнопки:
+      каждое нажатие проходит через одно и то же место — стор.
+    </p>
+
+    <div class="counter-grid">
+      <div class="lecture-card">
+        <p class="counter-value" id="counter-value">0</p>
+        <div class="counter-buttons">
+          <button class="btn-toggle" data-counter="-1">−1</button>
+          <button class="btn-toggle" data-counter="-5">−5</button>
+          <button class="btn-toggle" data-counter="1">+1</button>
+          <button class="btn-toggle" data-counter="5">+5</button>
+          <button class="btn-toggle" id="counter-reset">reset</button>
+        </div>
+        <p class="counter-meta" id="counter-meta">Шаг · 1&nbsp;&nbsp;&nbsp;Задержка · 0 мс</p>
+      </div>
+
+      <div>
+        <div class="code-window">
+          <div class="window-header">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+            <span class="window-title">counterStore.state</span>
+            <span id="counter-renders">renders: 0</span>
+          </div>
+          <pre id="store-json">{
+  "value": 0,
+  "step": 1
+}</pre>
+        </div>
+        <div class="log-panel"><pre id="counter-log">— лог пуст —</pre></div>
+        <div class="demo-inputs">
+          <label>Шаг <input type="number" id="counter-step" value="1" min="1" max="10"></label>
+          <label>Задержка, мс <input type="number" id="counter-delay" value="0" min="0" max="3000" step="100"></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · АКТИВНОСТЬ -->
+  <section class="content-section" id="activity">
+    <h2 class="section-title">02 · Активность и прогресс</h2>
+        <p class="section-lead">
+      Каждый столбец — одна лекция курса. Отметили лекцию как прочитанную —
+      её столбец вырос и подсветился.
+    </p>
+
+
+    <div class="lecture-card">
+      <h3>Динамика прочтения лекций</h3>
+      <p class="chart-steps" id="chart-steps">Завершено шагов: 0</p>
+      <div class="chart" id="activity-chart" role="img"
+           aria-label="Столбчатый график прочтения лекций по часам"></div>
+            <div class="chart-x-axis">
+        <span>Л1</span><span>Л2</span><span>Л3</span><span>Л4</span>
+        <span>Л5</span><span>Л6</span><span>Л7</span><span>Л8</span>
+      </div>
+
+      <p class="chart-legend" id="chart-legend">Отмечено: 0 из 8 лекций · каждое деление по вертикали = одна лекция</p>
+      <p class="chart-note">Каждый отмеченный пункт добавляет одно деление по вертикали в час своего прочтения.</p>
+    </div>
+
+    <div class="hero-stats progress-strip">
+      <div class="stat"><strong id="strip-percent">0%</strong><span>курс пройден</span></div>
+      <div class="stat"><strong id="strip-lectures">0 / 8</strong><span>Просмотрено лекций</span></div>
+      <div class="stat"><strong id="strip-total">0%</strong><span>Общий прогресс курса</span></div>
+      <div class="stat"><strong id="strip-quiz">0%</strong><span>Тест пройден</span></div>
+    </div>
+  </section>
+
+  <!-- 03 · МОДУЛИ -->
+  <section class="content-section" id="modules">
+    <h2 class="section-title">03 · Модули курса</h2>
+    <p class="section-lead">
+      Нажмите «Открыть модуль», чтобы раскрыть его содержимое.
+      Лекции открываются во всплывающем окне, лабы отмечаются галочкой.
+    </p>
+    <div id="modules-list"></div>
+  </section>
+
+  <!-- 04 · ТЕСТ -->
+  <section class="content-section" id="quiz">
+    <h2 class="section-title">04 · Тест: 20 вопросов</h2>
+    <p class="section-lead">
+      Вопросы по всем лекциям курса. Выберите ответ,
+      получите пояснение, в конце — результат.
+    </p>
+
+    <div class="quiz-card" id="quiz-box" aria-live="polite"></div>
+  </section>
+
+  <!-- 05 · ИТОГИ -->
+  <section class="content-section" id="summary">
+    <h2 class="section-title">05 · Сводный анализ</h2>
+    <p class="section-lead">
+      Сводка по всем этапам: лекции и видео, диаграмма потока,
+      практические лабы и тест.
+    </p>
+
+    <div class="plan-grid">
+      <div class="plan-card">
+        <h3>Общий прогресс</h3>
+        <p class="sum-value" id="sum-overall">0%</p>
+        <p>Суммарное выполнение курса по всем разделам.</p>
+      </div>
+      <div class="plan-card">
+        <h3>Лекции и видео</h3>
+        <p class="sum-value" id="sum-lectures">0 / 8</p>
+        <p>Просмотренные теоретические лекции.</p>
+      </div>
+      <div class="plan-card">
+        <h3>Практика</h3>
+        <p class="sum-value" id="sum-labs">0 / 8</p>
+        <p>Выполненные практические задания (лабы).</p>
+      </div>
+      <div class="plan-card">
+        <h3>Диаграмма потока</h3>
+        <p class="sum-value" id="sum-diagram">Не отмечено</p>
+        <p>Просмотр диаграммы однонаправленного потока.</p>
+      </div>
+      <div class="plan-card">
+        <h3>Тест</h3>
+        <p class="sum-value" id="sum-quiz">Не пройден</p>
+        <p>Лучший результат теста из 20 вопросов.</p>
+      </div>
+      <div class="plan-card">
+        <h3>Итоговая оценка</h3>
+        <p class="sum-value" id="sum-grade">Начало</p>
+        <p>Итог по совокупности выполненных разделов.</p>
+      </div>
+    </div>
+
+    <button class="btn-toggle" id="reset-progress">Сбросить прогресс</button>
+  </section>
+</main>
+<!-- END MAIN SECTION -->
+
+<!-- FOOTER SECTION -->
+<footer>
+  <div class="footer-content">
+    <div>
+      <h4>Лекция 09 · Архитектура и состояние фронтенд-приложения</h4>
+      <p>Интерактивный конспект: единый стор, однонаправленный поток, график активности, модули курса, тест и сводка итогов.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#top">В начало</a>
+      <a href="#activity">Активность</a>
+      <a href="#modules">Модули</a>
+      <a href="#quiz">Тест</a>
+      <a href="#summary">Итоги</a>
+    </div>
+  </div>
+</footer>
+<!-- END FOOTER SECTION -->
+
+<button class="scroll-top" id="scroll-top" aria-label="Наверх">↑</button>
+
+<!-- Модальное окно лекции -->
+<dialog class="lecture-modal" id="lecture-modal">
+  <div class="modal-head">
+    <h3 id="modal-title">Лекция</h3>
+    <button class="modal-close" id="modal-close" aria-label="Закрыть">✕</button>
+  </div>
+  <p class="modal-meta" id="modal-meta"></p>
+  <div class="modal-body" id="modal-body-text"></div>
+  <button class="btn-primary" id="modal-mark">Отметить как просмотренное</button>
+</dialog>
+
+</body>
+</html>
